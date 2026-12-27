@@ -919,12 +919,24 @@ final class ChatSendHydrationTests: XCTestCase {
         await self.fulfillment(of: [pending], timeout: 3)
         app.setScenePhase(.inactive)
         app.setScenePhase(.active)
+        XCTAssertTrue(app.isGatewayOverviewStale)
         await app.refreshGatewayOverviewIfConnected()
         XCTAssertEqual(app.chatSessionRoutingContract, "per-sender|main|main")
+        app.setScenePhase(.inactive)
+        app.setScenePhase(.active)
+        XCTAssertFalse(app.isGatewayOverviewStale)
 
         try await fixture.releaseAgents()
         await earlier.value
         XCTAssertEqual(app.chatSessionRoutingContract, "per-sender|main|main")
+        app.setScenePhase(.background)
+        await app.refreshGatewayOverviewIfConnected()
+        XCTAssertTrue(app.isGatewayOverviewStale)
+        app.setScenePhase(.active)
+        await app.refreshGatewayOverviewIfConnected()
+        XCTAssertFalse(app.isGatewayOverviewStale)
+        app.prepareForGatewayConnect(stableID: "other")
+        XCTAssertTrue(app.isGatewayOverviewStale)
     }
 
     func testDefaultAgentHydrationPreservesAcceptedSend() async throws {

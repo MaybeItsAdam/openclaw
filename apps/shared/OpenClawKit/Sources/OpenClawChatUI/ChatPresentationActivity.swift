@@ -11,6 +11,8 @@ struct ChatPresentationActivity: ViewModifier {
     @Environment(\.openClawChatIsObscured) private var isObscured
     #if os(macOS)
     @Environment(\.appearsActive) private var appearsActive
+    #else
+    @State private var wasInBackground = false
     #endif
 
     /// A rejected message returns to the composer only while the user can see it.
@@ -31,8 +33,15 @@ struct ChatPresentationActivity: ViewModifier {
             .onChange(of: self.scenePhase) { _, newValue in
                 if newValue == .background {
                     self.speech?.stop()
+                    #if !os(macOS)
+                    self.wasInBackground = true
+                    #endif
                 }
                 guard newValue == .active else { return }
+                #if !os(macOS)
+                guard self.wasInBackground else { return }
+                self.wasInBackground = false
+                #endif
                 self.viewModel.resumeFromForeground()
             }
             .onChange(of: self.isComposerPresentationActive, initial: true) { _, active in
