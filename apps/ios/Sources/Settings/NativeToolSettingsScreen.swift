@@ -53,16 +53,22 @@ struct NativeToolSettingsScreen: View {
         .navigationTitle(self.kind.title)
         .navigationBarTitleDisplayMode(.inline)
         .modifier(NativeToolAgentSubtitle(name: self.kind == .skills ? self.agentName.trimmedNonEmpty : nil))
-        .task(id: self.connectionID) {
-            self.inventory.route = nil
-            self.inventory.skills = []
-            self.inventory.plugins = []
-            self.inventory.hasLoaded = false
-            self.inventory.canEdit = false
-            self.inventory.notice = nil
-            self.artwork.reset()
-            await self.load()
-        }
+        .loadOnce(
+            id: self.connectionID,
+            isLoaded: {
+                self.inventory.hasLoaded && self.inventory.failure == nil && self.inventory.notice == nil &&
+                    !self.inventory.isOffline && !self.inventory.hasUnconfirmedChange
+            },
+            load: {
+                self.inventory.route = nil
+                self.inventory.skills = []
+                self.inventory.plugins = []
+                self.inventory.hasLoaded = false
+                self.inventory.canEdit = false
+                self.inventory.notice = nil
+                self.artwork.reset()
+                await self.load()
+            })
     }
 
     private var inventoryList: some View {
@@ -244,6 +250,7 @@ struct NativeToolSettingsScreen: View {
                     route: currentRoute)
             }
             self.inventory.hasLoaded = true
+            self.inventory.hasUnconfirmedChange = false
         } catch {
             guard self.inventory.loadID == loadID, !Task.isCancelled else { return }
             self.inventory.canEdit = false
@@ -296,6 +303,7 @@ struct NativeToolSettingsScreen: View {
                 if self.enabledState(for: id) == enabled { return }
                 if attempt < 2 { try await Task.sleep(for: .milliseconds(300)) }
             }
+            self.inventory.hasUnconfirmedChange = true
             if self.inventory.notice == nil {
                 self.inventory.notice = String(localized: "Saved. Status hasn’t updated yet.")
             }

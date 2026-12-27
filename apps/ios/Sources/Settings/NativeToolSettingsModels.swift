@@ -170,6 +170,7 @@ final class NativeToolSettingsInventory {
     var isLoading = false
     var loadID = UUID()
     var hasLoaded = false
+    var hasUnconfirmedChange = false
     var pendingID: String?
     var failure: String?
     var notice: String?

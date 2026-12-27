@@ -135,9 +135,21 @@ struct AgentWorkspaceDirectoryList: View {
         .refreshable {
             await self.reload()
         }
-        .task(id: "\(self.agentId)|\(self.path)") {
-            await self.reload()
-        }
+        .loadOnce(
+            id: self.owner,
+            isLoaded: {
+                self.hasLoaded && (self.errorText == nil || !self.entries.isEmpty)
+            },
+            load: {
+                self.entries = []
+                self.totalEntries = 0
+                self.hasLoaded = false
+                await self.reload()
+            })
+    }
+
+    private var owner: [String?] {
+        [String(self.appModel.operatorAuthorityGeneration), self.agentId, self.path]
     }
 
     @ViewBuilder private var unavailable: some View {
